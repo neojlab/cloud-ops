@@ -42,6 +42,7 @@ cloud-ops/
 │   │   ├── ar/             # Artifact Registry
 │   │   └── wif/            # Workload Identity Federation
 │   └── cloudbuild/         # shared plan, apply, and check definitions
+├── requests/               # DevOps requests from app teams (public-safe, placeholders only)
 └── apps/                   # Git-ignored; each app is in a separate repo
 ```
 
