@@ -6,6 +6,7 @@
 |---|---|
 | Hierarchy | Deletion-protected `prod` and `nonprod` folders under the organization, each with one billed, deletion-protected project. The projects have no default network; logging and monitoring APIs are enabled by default. |
 | IAM | Additive folder grants for devops, developers, and the project-tier IaC SAs. Removes only the project creator's automatic `roles/owner` binding from each environment project. |
+| App projects | Optional per-app projects from the `app_projects` tfvars map, under the `nonprod` or `prod` folder: billed, deletion-protected, no default network, logging and monitoring plus the app's APIs enabled. Additive project grants for the app's deployer group only; no service accounts. Removes only the apply SA's automatic `roles/owner` binding. |
 | Incident access | Enables the PAM API on the prod project, grants the organization PAM service agent access on the prod folder, and creates `prod-operator` there. Approvers get folder metadata access to open requests in the Console. No nonprod entitlement. |
 
 ## Concept and how it works
@@ -14,6 +15,10 @@
 - State key: `tfstate/2-environments`. Cloud Build fetches `terraform.tfvars` from `gs://<prefix>-iac-tfstate/tfvars/2-environments/`. Run `2-environments-check` after the first apply and for drift/read coverage thereafter.
 - **Prod incidents only:** a devops member requests `prod-operator` with a justification. A separate approver opens the request under the prod folder in the Console and approves with a justification. A grant lasts up to four hours and expires automatically. There is no standing human revoke role; the admins handle emergencies via break-glass.
 - PAM emails go to individual addresses (`pam_approver_emails`, `pam_admin_emails`): group addresses get no mail in this domain (spike S1). Until delivery is verified (spike S4), the requester also contacts an approver directly. When the incident is over, reconcile the change by PR and verify a no-diff check for each affected stage. Nonprod changes always go through PRs.
+
+## App projects
+
+An app that needs its own project gets an entry in `app_projects` (`env`, `deployer_group`, `deployer_roles`, `services`). Stage 2 only creates the project, enables the APIs and grants the project-scoped roles to the deployer group; everything inside the project lives in the app's own repo. Members of the deployer group change **non-prod** app infrastructure directly inside their own project, without a PR. Prod app projects still change through PRs (and PAM for incidents). The admin adds the app entry to the tfvars in the state bucket (`tfvars/2-environments/`) and creates the group in Cloud Identity first. App names, groups and project IDs stay out of Git. The project ID is `<prefix>-<app>-<env><project_id_suffix>` and must be at most 30 characters.
 
 ## Practical value
 
@@ -37,6 +42,8 @@ Role IDs omit `roles/`. Folder roles inherit into projects.
 | Devops group (standing) | `viewer`, `iam.workloadIdentityPoolViewer`; `cloudscheduler.jobRunner` | Both environment folders; seed project, respectively | Inspect resources and WIF pools and run checks; no standing environment write. |
 | Devops member (active PAM grant only) | `prod-operator` role set: `compute.admin`, `container.admin`, `run.admin`, `dns.admin`, `cloudsql.admin`, `storage.admin`, `artifactregistry.admin`, `secretmanager.admin`, `iam.serviceAccountAdmin`, `iam.serviceAccountUser`, `logging.admin`, `monitoring.admin`, `serviceusage.serviceUsageAdmin` | Prod folder | Temporary incident work only; no nonprod elevation. |
 | Developers group | `logging.viewer`, `monitoring.viewer`, `serviceusage.serviceUsageConsumer`, `run.viewer`, `cloudtrace.user`, `errorreporting.viewer` | Both environment folders | See logs, metrics and service status; `cloudtrace.user` can edit trace scopes, not traces or services. |
+| App deployer group (per app, nonprod) | `deployer_roles` from tfvars (for example `container.admin`, `compute.admin`, `cloudsql.admin`, `storage.admin`, `iam.serviceAccountAdmin`, `resourcemanager.projectIamAdmin`) | Its own app project only | Change the app's non-prod infrastructure directly, without a PR. Not inherited by other projects or folders. |
+| App deployer group (per app, prod) | `deployer_roles` from tfvars; use read-only roles | Its own app project only | Prod app changes go through PRs; grant write roles only with a documented reason. |
 | `iac-org-plan` | `resourcemanager.folderViewer`, `viewer`, `iam.securityReviewer`, `privilegedaccessmanager.viewer`; `billing.viewer` | Organization; billing account, respectively | Refresh folders, projects, enabled APIs, IAM, billing info and PAM entitlements. `viewer` alone cannot read folder metadata. |
 | `iac-org-apply` | `resourcemanager.organizationAdmin`, `resourcemanager.folderAdmin`, `resourcemanager.projectCreator`, `serviceusage.serviceUsageAdmin`, `privilegedaccessmanager.admin`; `billing.user` | Organization; billing account, respectively | Create and configure environments after merge, including PAM. Keeps scoped roles rather than project `owner`. |
 | `iac-project-plan` | `viewer`, `iam.securityReviewer` | Both environment folders | Read stage 3 resources, enabled APIs and repo IAM. |

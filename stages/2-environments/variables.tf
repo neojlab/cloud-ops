@@ -121,3 +121,30 @@ variable "iac_project_apply_roles" {
     "roles/serviceusage.serviceUsageAdmin",
   ]
 }
+
+variable "app_projects" {
+  description = "Per-app projects under the env folders, keyed by short app name. Each gets a project, its APIs (plus logging and monitoring) and project-scoped roles for deployer_group (a group, never individuals). Set in tfvars only."
+  type = map(object({
+    env            = string
+    deployer_group = string
+    deployer_roles = list(string)
+    services       = list(string)
+  }))
+  default = {}
+
+  validation {
+    condition     = alltrue([for app in keys(var.app_projects) : can(regex("^[a-z][a-z0-9-]{1,17}$", app))])
+    error_message = "app_projects keys must match ^[a-z][a-z0-9-]{1,17}$."
+  }
+
+  validation {
+    # "app" would collide with the existing env projects (<prefix>-app-<env>).
+    condition     = !contains(keys(var.app_projects), "app")
+    error_message = "app_projects key \"app\" is reserved (collides with the env project IDs)."
+  }
+
+  validation {
+    condition     = alltrue([for cfg in values(var.app_projects) : contains(["nonprod", "prod"], cfg.env)])
+    error_message = "app_projects env must be \"nonprod\" or \"prod\"."
+  }
+}
