@@ -66,3 +66,42 @@ iac_org_apply_sa = "iac-org-apply@acme-iac-seed.iam.gserviceaccount.com"
 #   "roles/artifactregistry.admin",
 #   "roles/serviceusage.serviceUsageAdmin",
 # ]
+
+# Per-app projects (app-projects.tf). Key = short app name; env = "nonprod" or "prod".
+# deployer_group is a Cloud Identity group (never individuals); it gets deployer_roles on its own
+# project only. services always include logging and monitoring in addition to this list.
+# app_projects = {
+#   demo = {
+#     env            = "nonprod"
+#     deployer_group = "gcp-demo-deployers@example.com"
+#     deployer_roles = [
+#       "roles/container.admin",
+#       "roles/compute.admin",
+#       "roles/cloudsql.admin",
+#       "roles/servicenetworking.networksAdmin",
+#       "roles/artifactregistry.admin",
+#       "roles/secretmanager.admin",
+#       "roles/certificatemanager.owner",
+#       "roles/storage.admin",
+#       "roles/iam.serviceAccountAdmin",
+#       "roles/iam.serviceAccountUser",
+#       "roles/resourcemanager.projectIamAdmin",
+#       "roles/serviceusage.serviceUsageAdmin",
+#       "roles/logging.viewer",
+#       "roles/monitoring.viewer",
+#     ]
+#     services = [
+#       "container.googleapis.com",
+#       "compute.googleapis.com",
+#       "sqladmin.googleapis.com",
+#       "servicenetworking.googleapis.com",
+#       "artifactregistry.googleapis.com",
+#       "secretmanager.googleapis.com",
+#       "certificatemanager.googleapis.com",
+#       "iam.googleapis.com",
+#       "iamcredentials.googleapis.com",
+#       "cloudresourcemanager.googleapis.com",
+#       "storage.googleapis.com",
+#     ]
+#   }
+# }
