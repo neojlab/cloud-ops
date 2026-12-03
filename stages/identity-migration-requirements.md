@@ -114,6 +114,10 @@ membership or accounts; no IAM binding has to follow a person. Do this before ch
 
 ### R9 Public repo
 1. No domain, account address, prefix, project ID or billing ID in commits.
+   Exception (user decision, 2026-12-03): the GitHub org name (in URLs and `CODEOWNERS`) may
+   show the domain and part of the prefix. Reason: a company-named org; access is protected by
+   2SV, IAM and org policy, not by hiding the name. See
+   [github-org-rename-requirements.md](github-org-rename-requirements.md).
 
 ### R10 Approval only in GitHub (D9)
 1. Stages 1–3 apply runs automatically after merge to `main`; Cloud Build manual approval is removed.
