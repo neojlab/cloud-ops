@@ -18,6 +18,10 @@ Other `<...>` values (`<prefix>`, `<domain>`, `<STATE_BUCKET>`) are the usual st
 
 ## R1. Delete the app's verification project
 
+**Status (2026-12-05): closed without deletion.** No known account can access the project, and it
+is not linked to the org billing account (read from the billing side by an admin). It is outside
+the organization and costs the organization nothing, so it is left as is.
+
 | | |
 |---|---|
 | Why | The app's CDN / player verification is finished; all its resources were deleted on 2026-12-02. Only the empty project remains. |
